@@ -37,6 +37,9 @@ type Proxy struct {
 	server    *http.Server
 	mu        sync.Mutex
 	grants    map[string]grant
+	active    map[string]accountOverride
+	loads     map[string]loadRequest
+	switching sync.Mutex
 	tunnels   map[net.Conn]struct{}
 	closed    bool
 }
@@ -58,7 +61,7 @@ func New(cfg *config.Config, manager *auth.Manager, currentConfig func() *config
 	if errHTTP2 := http2.ConfigureTransport(transport); errHTTP2 != nil {
 		return nil, errHTTP2
 	}
-	proxy := &Proxy{manager: manager, config: currentConfig, logger: logger, ca: ca, dir: settings.StateDir, transport: transport, grants: make(map[string]grant), tunnels: make(map[net.Conn]struct{})}
+	proxy := &Proxy{manager: manager, config: currentConfig, logger: logger, ca: ca, dir: settings.StateDir, transport: transport, grants: make(map[string]grant), active: make(map[string]accountOverride), loads: make(map[string]loadRequest), tunnels: make(map[net.Conn]struct{})}
 	grantsPath := filepath.Join(settings.StateDir, "grants.yaml")
 	data, errRead := os.ReadFile(grantsPath)
 	if errRead != nil && !os.IsNotExist(errRead) {

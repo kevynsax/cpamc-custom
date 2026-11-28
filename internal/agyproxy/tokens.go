@@ -82,6 +82,7 @@ func (p *Proxy) Bootstrap(clientName, accountID string) ([]byte, error) {
 		return nil, errWrite
 	}
 	p.grants = updated
+	delete(p.active, selected.Name)
 	if errSet := doc.Set("refresh_token", refresh); errSet != nil {
 		return nil, errSet
 	}
@@ -123,10 +124,8 @@ func accountToken(account *auth.Auth) (*ojson.Doc, int) {
 	if account.Disabled || account.Status == auth.StatusDisabled {
 		return oauthError("invalid_grant", http.StatusBadRequest)
 	}
-	access, _ := account.Metadata["access_token"].(string)
-	expires, ok := account.AccessTokenExpirationTime()
-	remaining := time.Until(expires)
-	if access == "" || !ok || remaining < 2*time.Minute {
+	access, remaining, valid := accessToken(account)
+	if !valid {
 		return oauthError("temporarily_unavailable", http.StatusServiceUnavailable)
 	}
 	doc := ojson.NewDocString("{}")
@@ -141,6 +140,20 @@ func accountToken(account *auth.Auth) (*ojson.Doc, int) {
 		return oauthError("server_error", http.StatusInternalServerError)
 	}
 	return doc, http.StatusOK
+}
+
+// accessToken returns the account's current access token while it has at least two minutes left.
+func accessToken(account *auth.Auth) (string, time.Duration, bool) {
+	if account.Disabled || account.Status == auth.StatusDisabled {
+		return "", 0, false
+	}
+	access, _ := account.Metadata["access_token"].(string)
+	expires, ok := account.AccessTokenExpirationTime()
+	remaining := time.Until(expires)
+	if access == "" || !ok || remaining < 2*time.Minute {
+		return "", 0, false
+	}
+	return access, remaining, true
 }
 
 func oauthError(code string, status int) (*ojson.Doc, int) {

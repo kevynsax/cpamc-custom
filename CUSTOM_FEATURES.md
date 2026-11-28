@@ -682,6 +682,13 @@ Conflicts most likely in `selector.go` (`authPriority`), `apiCall.ts`
 - `agy_proxy_only` Antigravity credentials stay out of model routing, discovery and credit
   probes while the existing OAuth refresh loop keeps them current. Other traffic is forwarded
   unchanged and logged, with credentials masked, in the existing per-client store.
+- Account switching (`internal/agyproxy/switch.go`): when a Cloud Code request returns 429,
+  the proxy checks the account's Gemini quota (`loadCodeAssist` + `retrieveUserQuotaSummary`).
+  Only when its Gemini 5-hour or weekly window is used up does it move the client to the
+  agy-only account with Gemini quota left whose weekly window resets soonest, then resend the
+  request. From then on it puts that account's token and project on the client's Cloud Code
+  requests until that account runs out too. A 429 while Gemini quota remains is passed through.
+  The choice lives in memory; a restart or a new setup token returns the client to its granted account.
 - Saved AGY keys offer **AGY setup file**, an account picker and private bootstrap download.
   The authenticated `GET /v8/management/access/agy/accounts` exposes only AGY-only account
   identities and readiness; token issuance stays at `POST /v8/management/access/agy/bootstrap`.

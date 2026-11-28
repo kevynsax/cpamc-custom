@@ -56,19 +56,7 @@ func (p *Proxy) exchange(w http.ResponseWriter, r *http.Request, host, key strin
 		headers.Set("Pragma", "no-cache")
 		response = &http.Response{StatusCode: status, Header: headers, Body: body, ContentLength: int64(len(data))}
 	} else {
-		ctx := r.Context()
-		out := r.Clone(ctx)
-		out.URL = &requestURL
-		out.RequestURI = ""
-		if r.Body != nil {
-			reader := bytes.NewReader(requestBody)
-			out.Body = io.NopCloser(reader)
-		}
-		out.Header.Del("Proxy-Authorization")
-		if _, present := out.Header["User-Agent"]; !present {
-			out.Header["User-Agent"] = nil
-		}
-		forwarded, errTrip := p.transport.RoundTrip(out)
+		forwarded, errTrip := p.forward(r, requestURL, requestBody, client)
 		if errTrip != nil {
 			headers := make(http.Header)
 			headers.Set("Content-Type", "text/plain")
