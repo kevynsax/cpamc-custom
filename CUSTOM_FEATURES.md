@@ -347,11 +347,11 @@ Implementation: `internal/api/custom_decisions.go`, `internal/runtime/executor/o
   quota left without first hitting the used-up one (no 402/429, no cooldown). Per-model
   and per-product buckets are ignored. A credential that is used up is still served when
   nothing else is ready, and a provider with one credential is never ranked.
-- **Per-account weekly switch percentage.** An auth file's `weekly_switch_percent`
-  (1–99, set in the panel's auth file editor as "Weekly switch at (%)") treats the
-  credential as used up once its account-wide weekly window (as parsed by
-  `usagehistory.ParseWeeklyQuota`) reaches that percentage. The rest of the week's
-  quota stays in reserve. Short windows (5h) still count only at 100%. Empty means 100%.
+- **Per-account weekly reserve.** An auth file's `weekly_reserve_percent` (1–99, set in
+  the panel's auth file editor as "Weekly reserve (%)") is the share of the weekly quota
+  kept unused. The credential counts as used up once its account-wide weekly window (as
+  parsed by `usagehistory.ParseWeeklyQuota`) has only that share left: a reserve of 10
+  switches at 90% used. Short windows (5h) still count only at 100%. Empty keeps no reserve.
   When every credential of the provider is over its threshold, the one that resets
   soonest still serves.
 - A used-up body whose resets all lie in the past no longer counts. The ranking is

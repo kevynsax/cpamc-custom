@@ -418,8 +418,8 @@ func applyAuthFileFieldsPatch(targetAuth *coreauth.Auth, req map[string]json.Raw
 			}
 		} else if rootAuthFileField(fieldPath) == coreauth.AttributeWeight {
 			return &authFileFieldPatchError{message: "weight does not support nested fields"}
-		} else if fieldPath == "weekly_switch_percent" && value == nil {
-			delete(targetAuth.Metadata, "weekly_switch_percent")
+		} else if fieldPath == "weekly_reserve_percent" && value == nil {
+			delete(targetAuth.Metadata, "weekly_reserve_percent")
 		} else if fieldPath == "headers" {
 			applyAuthFileHeadersPatch(targetAuth, value)
 		} else if errSet := setAuthFileMetadataValue(targetAuth.Metadata, fieldPath, value); errSet != nil {

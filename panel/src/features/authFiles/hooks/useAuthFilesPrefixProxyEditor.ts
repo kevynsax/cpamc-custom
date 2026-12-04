@@ -48,7 +48,7 @@ export type PrefixProxyEditorField =
   | 'prefix'
   | 'proxyUrl'
   | 'priority'
-  | 'weeklySwitchPercent'
+  | 'weeklyReservePercent'
   | 'weight'
   | 'disableCooling'
   | 'websockets'
@@ -75,7 +75,7 @@ export type PrefixProxyEditorState = {
   prefix: string;
   proxyUrl: string;
   priority: string;
-  weeklySwitchPercent: string;
+  weeklyReservePercent: string;
   weight: string;
   weightError: string | null;
   disableCooling: boolean;
@@ -325,13 +325,13 @@ export const buildAuthFileFieldsPatch = (
     }
   }
 
-  const originalSwitch = parsePriorityValue(original.weekly_switch_percent);
-  const switchText = editor.weeklySwitchPercent.trim();
-  const nextSwitch = parsePriorityValue(switchText);
-  if (!switchText) {
-    if (originalSwitch !== undefined) patch.weekly_switch_percent = null;
-  } else if (nextSwitch !== undefined && nextSwitch >= 1 && nextSwitch <= 99) {
-    if (nextSwitch !== originalSwitch) patch.weekly_switch_percent = nextSwitch;
+  const originalReserve = parsePriorityValue(original.weekly_reserve_percent);
+  const reserveText = editor.weeklyReservePercent.trim();
+  const nextReserve = parsePriorityValue(reserveText);
+  if (!reserveText) {
+    if (originalReserve !== undefined) patch.weekly_reserve_percent = null;
+  } else if (nextReserve !== undefined && nextReserve >= 1 && nextReserve <= 99) {
+    if (nextReserve !== originalReserve) patch.weekly_reserve_percent = nextReserve;
   }
 
   const weightError = validateCredentialWeightText(editor.weight);
@@ -444,11 +444,11 @@ const buildPrefixProxyUpdatedText = (
     }
   }
 
-  if (patch.weekly_switch_percent !== undefined) {
-    if (patch.weekly_switch_percent === null) {
-      delete next.weekly_switch_percent;
+  if (patch.weekly_reserve_percent !== undefined) {
+    if (patch.weekly_reserve_percent === null) {
+      delete next.weekly_reserve_percent;
     } else {
-      next.weekly_switch_percent = patch.weekly_switch_percent;
+      next.weekly_reserve_percent = patch.weekly_reserve_percent;
     }
   }
 
@@ -563,7 +563,7 @@ export function useAuthFilesPrefixProxyEditor(
       prefix: '',
       proxyUrl: '',
       priority: '',
-      weeklySwitchPercent: '',
+      weeklyReservePercent: '',
       weight: '',
       weightError: null,
       disableCooling: false,
@@ -621,7 +621,7 @@ export function useAuthFilesPrefixProxyEditor(
       const prefix = typeof json.prefix === 'string' ? json.prefix : '';
       const proxyUrl = typeof json.proxy_url === 'string' ? json.proxy_url : '';
       const priority = parsePriorityValue(json.priority);
-      const weeklySwitchPercent = parsePriorityValue(json.weekly_switch_percent);
+      const weeklyReservePercent = parsePriorityValue(json.weekly_reserve_percent);
       const weight = readCredentialWeight(json.weight);
       const disableCooling = readAuthFileDisableCooling(json);
       const websockets = supportsAuthFileWebsockets(providerKey)
@@ -653,8 +653,8 @@ export function useAuthFilesPrefixProxyEditor(
           prefix,
           proxyUrl,
           priority: priority !== undefined ? String(priority) : '',
-          weeklySwitchPercent:
-            weeklySwitchPercent !== undefined ? String(weeklySwitchPercent) : '',
+          weeklyReservePercent:
+            weeklyReservePercent !== undefined ? String(weeklyReservePercent) : '',
           weight: weight !== undefined ? String(weight) : '',
           weightError: null,
           disableCooling,
@@ -706,8 +706,8 @@ export function useAuthFilesPrefixProxyEditor(
       if (field === 'prefix') return { ...prev, prefix: String(value) };
       if (field === 'proxyUrl') return { ...prev, proxyUrl: String(value) };
       if (field === 'priority') return { ...prev, priority: String(value) };
-      if (field === 'weeklySwitchPercent') {
-        return { ...prev, weeklySwitchPercent: String(value) };
+      if (field === 'weeklyReservePercent') {
+        return { ...prev, weeklyReservePercent: String(value) };
       }
       if (field === 'weight') {
         const weight = String(value);

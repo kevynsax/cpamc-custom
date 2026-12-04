@@ -498,11 +498,11 @@ func (h *Handler) customQuotaResetByAuth(now time.Time) map[string]time.Time {
 }
 
 // customQuotaExhaustedByAuth reports the credentials whose cached quota bodies say a
-// credential-wide window is used up, or whose weekly window reached the credential's
-// weekly_switch_percent. A body whose reset instants all lie in the past is stale (its
-// window already rolled over) and does not count.
+// credential-wide window is used up, or whose weekly window has only the credential's
+// weekly_reserve_percent left. A body whose reset instants all lie in the past is stale
+// (its window already rolled over) and does not count.
 func (h *Handler) customQuotaExhaustedByAuth(now time.Time) map[string]bool {
-	switchPercents := h.customQuotaWeeklySwitchPercents()
+	reservePercents := h.customQuotaWeeklyReservePercents()
 	customQuota.mu.Lock()
 	h.customQuotaEnsureLoaded()
 	out := map[string]bool{}
@@ -510,7 +510,7 @@ func (h *Handler) customQuotaExhaustedByAuth(now time.Time) map[string]bool {
 		if e.StatusCode < 200 || e.StatusCode >= 300 || e.Body == "" || out[e.Recipe.AuthID] {
 			continue
 		}
-		if customQuotaWeeklyOverSwitch(e, switchPercents[e.Recipe.AuthID], now) {
+		if customQuotaWeeklyReserveReached(e, reservePercents[e.Recipe.AuthID], now) {
 			out[e.Recipe.AuthID] = true
 			continue
 		}
@@ -534,9 +534,10 @@ func (h *Handler) customQuotaExhaustedByAuth(now time.Time) map[string]bool {
 	return out
 }
 
-// customQuotaWeeklySwitchPercents reads each credential's weekly_switch_percent (1-99).
-// Credentials without a valid value are absent and switch only at 100%.
-func (h *Handler) customQuotaWeeklySwitchPercents() map[string]float64 {
+// customQuotaWeeklyReservePercents reads each credential's weekly_reserve_percent (1-99):
+// the share of its weekly quota kept unused. Credentials without a valid value are absent
+// and keep no reserve.
+func (h *Handler) customQuotaWeeklyReservePercents() map[string]float64 {
 	out := map[string]float64{}
 	if h == nil || h.authManager == nil {
 		return out
@@ -545,7 +546,7 @@ func (h *Handler) customQuotaWeeklySwitchPercents() map[string]float64 {
 		if a == nil || a.Metadata == nil {
 			continue
 		}
-		percent, ok := authFileIntValue(a.Metadata["weekly_switch_percent"])
+		percent, ok := authFileIntValue(a.Metadata["weekly_reserve_percent"])
 		if !ok || percent <= 0 || percent >= 100 {
 			continue
 		}
@@ -554,16 +555,18 @@ func (h *Handler) customQuotaWeeklySwitchPercents() map[string]float64 {
 	return out
 }
 
-// customQuotaWeeklyOverSwitch reports whether the entry's account-wide weekly window
-// reached switchPercent and has not reset yet. A zero switchPercent never matches.
-func customQuotaWeeklyOverSwitch(e *customQuotaEntry, switchPercent float64, now time.Time) bool {
-	if switchPercent <= 0 {
+// customQuotaWeeklyReserveReached reports whether the entry's account-wide weekly window
+// has only reservePercent (or less) left and has not reset yet. A zero reservePercent
+// never matches.
+func customQuotaWeeklyReserveReached(e *customQuotaEntry, reservePercent float64, now time.Time) bool {
+	if reservePercent <= 0 {
 		return false
 	}
+	switchAtUsed := 100 - reservePercent
 	body := []byte(e.Body)
 	windows, _ := usagehistory.ParseWeeklyQuota(e.Recipe.Provider, body)
 	for _, w := range windows {
-		if w.Scope == "account" && w.Used >= switchPercent && w.Reset.After(now) {
+		if w.Scope == "account" && w.Used >= switchAtUsed && w.Reset.After(now) {
 			return true
 		}
 	}

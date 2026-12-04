@@ -39,7 +39,7 @@ export type AuthFileFieldsPatch = {
   proxy_url?: string;
   headers?: Record<string, string>;
   priority?: number;
-  weekly_switch_percent?: number | null;
+  weekly_reserve_percent?: number | null;
   weight?: number | null;
   disable_cooling?: boolean;
   'disable-cooling'?: boolean;
