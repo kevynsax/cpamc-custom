@@ -671,6 +671,13 @@ Conflicts most likely in `selector.go` (`authPriority`), `apiCall.ts`
   count, bytes), `GET .../clients/<name>` (files, newest first), `GET .../clients/<name>/<file>`.
 - Local side (not in this repository): Google-account models live only in
   `~/.config/cpamc/agy-only-models.json`, and the `model-sync` skill refuses to put them in any other CLI.
+- Exception (2026-12-03): Google image models (Nano Banana: a `gemini-*` model whose name contains
+  `-image`, e.g. `gemini-3.1-flash-image`) are open to every API key
+  (`IsGoogleImageModel` in `custom_google_account_clients.go`). Text models stay client-only.
+- Gemini image models on the images endpoint: `POST /v1/images/generations` with such a model is sent
+  as a non-streaming chat completion through the normal chat handler, and the answer's
+  `message.images[].image_url.url` data URLs come back as `data[].b64_json`
+  (`internal/api/custom_images_gemini.go`). `n` asks once per image; `size` is passed as a hint in the prompt.
 
 ### 20. agy HTTPS proxy (`server.agy-proxy`)
 

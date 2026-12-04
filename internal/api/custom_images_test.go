@@ -109,7 +109,12 @@ func TestCustomImagesDispatchPassesOtherModelsUpstream(t *testing.T) {
 		c.Status(http.StatusTeapot)
 	}
 	r := gin.New()
-	r.POST("/v1/images/generations", s.customImagesDispatch(upstream))
+	var chatBody []byte
+	chat := func(c *gin.Context) {
+		chatBody, _ = io.ReadAll(c.Request.Body)
+		c.Data(http.StatusOK, "application/json", []byte(`{"choices":[{"message":{"images":[{"image_url":{"url":"data:image/png;base64,QUJD"}}]}}]}`))
+	}
+	r.POST("/v1/images/generations", s.customImagesDispatch(upstream, chat))
 
 	body := []byte(`{"model":"gpt-image-2.5","prompt":"apple"}`)
 	w := httptest.NewRecorder()
@@ -119,6 +124,16 @@ func TestCustomImagesDispatchPassesOtherModelsUpstream(t *testing.T) {
 	}
 	if !bytes.Equal(upstreamBody, body) {
 		t.Fatalf("upstream body not preserved: %s", upstreamBody)
+	}
+
+	// Gemini image model (Nano Banana): asked through chat, the data URL comes back as b64_json.
+	w = httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/v1/images/generations", bytes.NewReader([]byte(`{"model":"gemini-3.1-flash-image","prompt":"apple","size":"1024x1024"}`))))
+	if w.Code != http.StatusOK || !bytes.Contains(w.Body.Bytes(), []byte(`"b64_json":"QUJD"`)) {
+		t.Fatalf("expected the chat image as b64_json, got %d: %s", w.Code, w.Body.String())
+	}
+	if !bytes.Contains(chatBody, []byte(`"model":"gemini-3.1-flash-image"`)) || !bytes.Contains(chatBody, []byte(`"stream":false`)) {
+		t.Fatalf("unexpected chat body: %s", chatBody)
 	}
 
 	// MiniMax model with no credential configured: handled locally, 503.

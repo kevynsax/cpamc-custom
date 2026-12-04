@@ -68,7 +68,7 @@ func (h *BaseAPIHandler) executeWithAuthManagerFormats(ctx context.Context, entr
 	}
 	providers = adjustExecutionProvidersForEntryProtocol(entryProtocol, providers)
 	// CUSTOM (cpamc-custom): Google-account models are for the configured clients only.
-	if errMsg := googleAccountKeyError(ctx, providers); errMsg != nil {
+	if errMsg := googleAccountKeyError(ctx, providers, normalizedModel); errMsg != nil {
 		return nil, nil, errMsg
 	}
 	// CUSTOM (cpamc-custom): per-key speed check on the payload-rule-resolved tier.
@@ -157,7 +157,7 @@ func (h *BaseAPIHandler) executeCountWithAuthManager(ctx context.Context, handle
 	}
 	providers = adjustExecutionProvidersForEntryProtocol(handlerType, providers)
 	// CUSTOM (cpamc-custom): Google-account models are for the configured clients only.
-	if errMsg := googleAccountKeyError(ctx, providers); errMsg != nil {
+	if errMsg := googleAccountKeyError(ctx, providers, normalizedModel); errMsg != nil {
 		return nil, nil, errMsg
 	}
 	reqMeta := requestExecutionMetadata(ctx)

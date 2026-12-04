@@ -375,7 +375,7 @@ func (h *BaseAPIHandler) executeStreamWithAuthManagerFormats(ctx context.Context
 	}
 	providers = adjustExecutionProvidersForEntryProtocol(entryProtocol, providers)
 	// CUSTOM (cpamc-custom): Google-account models are for the configured clients only.
-	if errMsg := googleAccountKeyError(ctx, providers); errMsg != nil {
+	if errMsg := googleAccountKeyError(ctx, providers, normalizedModel); errMsg != nil {
 		errChan := make(chan *interfaces.ErrorMessage, 1)
 		errChan <- errMsg
 		close(errChan)

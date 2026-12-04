@@ -79,8 +79,8 @@ func (s *Server) setupRoutes() {
 		v1.POST("/chat/completions", openaiHandlers.ChatCompletions)
 		v1.POST("/decisions", s.customDecisions) // CUSTOM (cpamc-custom): native Jev with gateway-owned OpenRouter credentials
 		v1.POST("/completions", openaiHandlers.Completions)
-		// CUSTOM (cpamc-custom): minimax/image-01* and minimax/MiniMax-H3-Image* to MiniMax, every other model upstream
-		v1.POST("/images/generations", s.customImagesDispatch(openaiHandlers.ImagesGenerations))
+		// CUSTOM (cpamc-custom): minimax/image-01* and minimax/MiniMax-H3-Image* to MiniMax, Gemini image models through chat, every other model upstream
+		v1.POST("/images/generations", s.customImagesDispatch(openaiHandlers.ImagesGenerations, openaiHandlers.ChatCompletions))
 		v1.POST("/audio/speech", s.customSpeechDispatch(openaiHandlers.AudioSpeech))      // CUSTOM (cpamc-custom): MiniMax TTS default, grok-tts* to upstream, chatterbox to home-gpu
 		v1.POST("/audio/transcriptions", s.customTranscriptions)                          // CUSTOM (cpamc-custom): whisper on home-gpu llama-swap
 		v1.POST("/images/edits", s.customImagesEditsDispatch(openaiHandlers.ImagesEdits)) // CUSTOM (cpamc-custom): minimax/MiniMax-H3-Image edits to MiniMax

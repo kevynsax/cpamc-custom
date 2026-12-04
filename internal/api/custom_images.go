@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/router-for-me/CLIProxyAPI/v8/sdk/api/handlers"
 )
 
 const (
@@ -99,7 +100,7 @@ func customImagesH3Model(model string) string {
 	return ""
 }
 
-func (s *Server) customImagesDispatch(upstream gin.HandlerFunc) gin.HandlerFunc {
+func (s *Server) customImagesDispatch(upstream, chat gin.HandlerFunc) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		raw, err := io.ReadAll(c.Request.Body)
 		_ = c.Request.Body.Close()
@@ -114,6 +115,10 @@ func (s *Server) customImagesDispatch(upstream gin.HandlerFunc) gin.HandlerFunc 
 			}
 			if h3 := customImagesH3Model(peek.Model); h3 != "" {
 				s.customImagesH3(c, raw, h3)
+				return
+			}
+			if handlers.IsGoogleImageModel(peek.Model) {
+				s.customImagesGemini(c, raw, chat)
 				return
 			}
 		}
