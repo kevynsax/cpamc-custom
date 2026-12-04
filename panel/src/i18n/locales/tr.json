@@ -386,6 +386,8 @@
     "priority_label": "Öncelik (priority)",
     "priority_placeholder": "Ör. 10 veya -1",
     "priority_hint": "Yalnızca Tam Sayı. Geçersiz Değerler Yok Sayılır. Büyük Değer Daha Yüksek Öncelik Demektir.",
+    "weekly_switch_percent_label": "Weekly switch at (%)",
+    "weekly_switch_percent_hint": "When this account's weekly usage reaches this percentage, traffic moves to another account of the same provider with quota left. Empty switches only at 100%.",
     "weight_label": "Zamanlama Ağırlığı (weight)",
     "weight_tooltip": "Varsayılan 1. 0 veya Altındaki Değerler Bu Kimlik Bilgisini Ağırlıklı Zamanlamanın Dışında Bırakır. Üst Sınır 1.000.000. Değer Girdikten Sonra Etki Etmesi için Ağırlıklı Round Robin Etkinleştir.",
     "weight_hint": "Varsayılan 1. 0 veya Altındaki Değerler Bu Kimlik Bilgisini Ağırlıklı Zamanlamanın Dışında Bırakır. Üst Sınır 1.000.000.",

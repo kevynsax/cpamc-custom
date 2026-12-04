@@ -217,6 +217,18 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
                     onChange={(e) => onChange('priority', e.target.value)}
                   />
                   <Input
+                    label={t('auth_files.weekly_switch_percent_label')}
+                    type="number"
+                    step="1"
+                    min={1}
+                    max={99}
+                    value={editor.weeklySwitchPercent}
+                    placeholder="100"
+                    hint={t('auth_files.weekly_switch_percent_hint')}
+                    disabled={disableControls || editor.saving || !editor.json}
+                    onChange={(e) => onChange('weeklySwitchPercent', e.target.value)}
+                  />
+                  <Input
                     label={t('auth_files.weight_label')}
                     type="number"
                     step="1"
