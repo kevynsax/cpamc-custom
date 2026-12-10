@@ -407,6 +407,10 @@ Implementation: `internal/api/custom_decisions.go`, `internal/runtime/executor/o
 - `POST /v1/audio/speech` (client API key) takes OpenAI-style `{input, voice, speed}`
   and returns mp3 from MiniMax T2A (`speech-2.8-hd`, max 10,000 chars). The MiniMax
   key is read from the openai-compatibility entry and never leaves the server.
+  Optional `emotion` (happy, sad, angry, fearful, disgusted, surprised, calm, fluent,
+  whisper), `pitch` (-12..12, default 0), `vol` ((0, 10], default 1) and `language_boost`
+  go to MiniMax; they may also arrive in a `voice_setting` object (top-level fields
+  win). Each request logs the forwarded `voice_setting`.
   Requests with a Grok TTS model (`grok-tts`, `grok-voice-tts-1.0`) dispatch to
   the upstream xAI speech handler instead (`customSpeechDispatch`).
 - Used by the pi `speak` extension (`~/.pi/agent/extensions/speak`).

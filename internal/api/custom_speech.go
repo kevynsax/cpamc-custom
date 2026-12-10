@@ -5,7 +5,9 @@ package api
 //
 // POST /v1/audio/speech  (client API key, same auth as /v1/chat/completions)
 //   body: {"input": "...", "voice": "English_expressive_narrator", "speed": 1.0,
-//          "model": "speech-2.8-hd", "response_format": "mp3"}
+//          "model": "speech-2.8-hd", "response_format": "mp3",
+//          "emotion": "surprised", "vol": 1.5, "pitch": 0}
+//   emotion/vol/pitch/speed may also arrive inside "voice_setting"; top-level wins.
 //   -> audio bytes (audio/mpeg)
 //
 // The MiniMax subscription key comes from the openai-compatibility entry whose
@@ -24,6 +26,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	coreauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
+	log "github.com/sirupsen/logrus"
 )
 
 // customQuotaView serves the cached quota snapshot to client access keys.
@@ -43,13 +46,87 @@ const (
 	customSpeechMaxChars     = 10000
 )
 
+// customSpeechEmotions are MiniMax T2A v2 voice_setting.emotion values.
+// MiniMax rejects fluent/whisper on models that do not support them.
+var customSpeechEmotions = map[string]bool{
+	"happy": true, "sad": true, "angry": true, "fearful": true, "disgusted": true,
+	"surprised": true, "calm": true, "fluent": true, "whisper": true,
+}
+
+// customSpeechVoiceSetting is the optional MiniMax-style voice_setting a client
+// may send; top-level request fields win over it.
+type customSpeechVoiceSetting struct {
+	Emotion string   `json:"emotion"`
+	Pitch   *int     `json:"pitch"`
+	Vol     *float64 `json:"vol"`
+	Speed   float64  `json:"speed"`
+}
+
 type customSpeechRequest struct {
-	Input          string  `json:"input"`
-	Voice          string  `json:"voice"`
-	Model          string  `json:"model"`
-	Speed          float64 `json:"speed"`
-	ResponseFormat string  `json:"response_format"`
-	LanguageBoost  string  `json:"language_boost"`
+	Input          string                    `json:"input"`
+	Voice          string                    `json:"voice"`
+	Model          string                    `json:"model"`
+	Speed          float64                   `json:"speed"`
+	ResponseFormat string                    `json:"response_format"`
+	LanguageBoost  string                    `json:"language_boost"`
+	Emotion        string                    `json:"emotion"`
+	Pitch          *int                      `json:"pitch"`
+	Vol            *float64                  `json:"vol"`
+	VoiceSetting   *customSpeechVoiceSetting `json:"voice_setting"`
+}
+
+// customSpeechUpstreamVoice is the voice_setting sent to MiniMax.
+type customSpeechUpstreamVoice struct {
+	VoiceID string  `json:"voice_id"`
+	Speed   float64 `json:"speed"`
+	Vol     float64 `json:"vol"`
+	Pitch   int     `json:"pitch"`
+	Emotion string  `json:"emotion,omitempty"`
+}
+
+// customSpeechVoice merges top-level fields over voice_setting, applies the
+// defaults (speed 1, vol 1, pitch 0, no emotion) and validates MiniMax's ranges.
+func customSpeechVoice(req customSpeechRequest, voiceID string) (customSpeechUpstreamVoice, string) {
+	nested := customSpeechVoiceSetting{}
+	if req.VoiceSetting != nil {
+		nested = *req.VoiceSetting
+	}
+	voice := customSpeechUpstreamVoice{VoiceID: voiceID, Speed: 1, Vol: 1}
+	if nested.Speed > 0 {
+		voice.Speed = nested.Speed
+	}
+	if req.Speed > 0 {
+		voice.Speed = req.Speed
+	}
+	if nested.Vol != nil {
+		voice.Vol = *nested.Vol
+	}
+	if req.Vol != nil {
+		voice.Vol = *req.Vol
+	}
+	if nested.Pitch != nil {
+		voice.Pitch = *nested.Pitch
+	}
+	if req.Pitch != nil {
+		voice.Pitch = *req.Pitch
+	}
+	voice.Emotion = strings.ToLower(strings.TrimSpace(nested.Emotion))
+	if emotion := strings.ToLower(strings.TrimSpace(req.Emotion)); emotion != "" {
+		voice.Emotion = emotion
+	}
+	if voice.Emotion != "" && !customSpeechEmotions[voice.Emotion] {
+		return voice, "emotion must be one of happy, sad, angry, fearful, disgusted, surprised, calm, fluent, whisper"
+	}
+	if voice.Speed < 0.5 || voice.Speed > 2 {
+		return voice, "speed must be between 0.5 and 2"
+	}
+	if voice.Vol <= 0 || voice.Vol > 10 {
+		return voice, "vol must be greater than 0 and at most 10"
+	}
+	if voice.Pitch < -12 || voice.Pitch > 12 {
+		return voice, "pitch must be between -12 and 12"
+	}
+	return voice, ""
 }
 
 func (s *Server) customMinimaxKey() string {
@@ -126,9 +203,10 @@ func (s *Server) customSpeech(c *gin.Context) {
 	if voice == "" {
 		voice = customSpeechDefaultVoice
 	}
-	speed := req.Speed
-	if speed <= 0 {
-		speed = 1
+	voiceSetting, invalid := customSpeechVoice(req, voice)
+	if invalid != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"message": invalid}})
+		return
 	}
 	format := strings.ToLower(strings.TrimSpace(req.ResponseFormat))
 	if format != "wav" && format != "flac" && format != "pcm" {
@@ -139,7 +217,7 @@ func (s *Server) customSpeech(c *gin.Context) {
 		"text":          text,
 		"stream":        false,
 		"output_format": "hex",
-		"voice_setting": map[string]any{"voice_id": voice, "speed": speed, "vol": 1, "pitch": 0},
+		"voice_setting": voiceSetting,
 		"audio_setting": map[string]any{"sample_rate": 32000, "bitrate": 128000, "format": format, "channel": 1},
 	}
 	if lb := strings.TrimSpace(req.LanguageBoost); lb != "" {
@@ -148,6 +226,7 @@ func (s *Server) customSpeech(c *gin.Context) {
 		payload["language_boost"] = "auto"
 	}
 	body, _ := json.Marshal(payload)
+	log.Infof("minimax speech: model=%s language_boost=%v voice_setting=%+v", model, payload["language_boost"], voiceSetting)
 
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 90*time.Second)
 	defer cancel()
