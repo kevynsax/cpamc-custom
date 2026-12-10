@@ -4,6 +4,7 @@ package api
 // model/credential selection pipeline. OpenRouter secrets stay on the gateway.
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -49,4 +50,30 @@ func (s *Server) customDecisions(c *gin.Context) {
 	}
 	handlers.WriteUpstreamHeaders(c.Writer.Header(), headers)
 	c.Data(http.StatusOK, "application/json", body)
+}
+
+// customDecisionsDispatch serves the native Jev contract ({model, state, questions{}}) here
+// and sends every other decisions request to upstream's handler.
+func (s *Server) customDecisionsDispatch(upstream gin.HandlerFunc) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		body, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, customDecisionsMaxBody))
+		if err != nil {
+			status := http.StatusBadRequest
+			if _, ok := err.(*http.MaxBytesError); ok {
+				status = http.StatusRequestEntityTooLarge
+			}
+			c.JSON(status, gin.H{"error": gin.H{"message": "invalid decisions request"}})
+			return
+		}
+		c.Request.Body = io.NopCloser(bytes.NewReader(body))
+		var peek struct {
+			State json.RawMessage `json:"state"`
+		}
+		errPeek := json.Unmarshal(body, &peek)
+		if errPeek != nil || len(peek.State) == 0 {
+			upstream(c)
+			return
+		}
+		s.customDecisions(c)
+	}
 }

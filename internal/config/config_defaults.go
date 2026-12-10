@@ -1,5 +1,7 @@
 package config
 
+import "time"
+
 const (
 	DefaultUsageStatisticsEnabled = true
 	DefaultPanelGitHubRepository  = "https://github.com/router-for-me/Cli-Proxy-API-Management-Center"
@@ -7,4 +9,8 @@ const (
 	DefaultAuthDir                = "~/.cli-proxy-api"
 	DefaultDiscoveryServiceType   = "_ai-gateway._tcp"
 	DefaultKVStorePath            = "kv.db"
+	DefaultThoughtSignatureTTL    = 7 * 24 * time.Hour
+	DefaultKVStoreSyncMode        = KVStoreSyncModeSync
+	DefaultKVStoreSyncInterval    = 5 * time.Second
+	MinKVStoreSyncInterval        = 100 * time.Millisecond
 )
