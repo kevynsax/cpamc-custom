@@ -257,6 +257,7 @@ describe('auth-file structured credential policy contracts', () => {
       proxyUrl: '',
       priority: '',
       weight: '',
+      weeklyReservePercent: '',
       policy: changed({}, 'requestRetry', { mode: 'custom', value: '2' }),
     } as PrefixProxyEditorState;
     expect(buildAuthFileFieldsPatch(editor, (key) => key)).toEqual({ request_retry: 2 });

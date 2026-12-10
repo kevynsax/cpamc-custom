@@ -65,8 +65,15 @@ export const COMMON_FIELD_IDS = [
  */
 export const SECTION_VALIDATION_FIELDS: Record<VisualSectionId, readonly VisualConfigFieldPath[]> =
   {
-    connectivity: ['port', 'serverId', 'trustedProxies', 'discoveryServiceType'],
+    connectivity: [
+      'port',
+      'serverId',
+      'trustedProxies',
+      'discoveryServiceType',
+      'maxRequestBodyBytes',
+    ],
     network: [
+      'tlsHandshakeTimeoutSeconds',
       'requestRetry',
       'maxRetryCredentials',
       'maxRetryInterval',
@@ -81,6 +88,9 @@ export const SECTION_VALIDATION_FIELDS: Record<VisualSectionId, readonly VisualC
       'streaming.nonstreamKeepaliveInterval',
     ],
     advanced: [
+      'modelCatalog',
+      'codexModelCatalog',
+      'devinModelCatalog',
       'claudeHeaderTimezone',
       'codexStreamBootstrapTimeout',
       'antigravityConnectionPoolIdleTimeout',
@@ -100,6 +110,14 @@ export const SECTION_VALIDATION_FIELDS: Record<VisualSectionId, readonly VisualC
  * tests/configFieldParity.test.ts keeps this map, the search index and sections aligned.
  */
 export const FIELD_VALUE_KEYS: Record<string, readonly string[]> = {
+  routingSessionAffinityRebindOn: ['routingSessionAffinityRebindOn'],
+  routingSessionAffinityRebindOnModels: ['routingSessionAffinityRebindOnModels'],
+  maxRequestBodyBytes: ['maxRequestBodyBytes'],
+  tlsHandshakeTimeoutSeconds: ['tlsHandshakeTimeoutSeconds'],
+  sendKeepaliveBeforeFt: ['sendKeepaliveBeforeFt'],
+  modelCatalog: ['modelCatalog'],
+  codexModelCatalog: ['codexModelCatalog'],
+  devinModelCatalog: ['devinModelCatalog'],
   routingSessionAffinitySubagents: ['routingSessionAffinitySubagents'],
   saveCooldownStatus: ['saveCooldownStatus'],
   transientErrorCooldownSeconds: ['transientErrorCooldownSeconds'],
@@ -139,7 +157,6 @@ export const FIELD_VALUE_KEYS: Record<string, readonly string[]> = {
   discoveryInterfacesInclude: ['discoveryInterfacesInclude'],
   discoveryInterfacesExclude: ['discoveryInterfacesExclude'],
   discoveryAuthRequired: ['discoveryAuthRequired'],
-  discoveryAdvertiseManagement: ['discoveryAdvertiseManagement'],
   host: ['host'],
   port: ['port'],
   authDir: ['authDir'],

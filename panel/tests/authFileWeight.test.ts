@@ -25,6 +25,7 @@ const makeEditor = (json: Record<string, unknown>, weight: string): PrefixProxyE
   priority: '',
   weight,
   weightError: null,
+  weeklyReservePercent: '',
   disableCooling: false,
   disableCoolingTouched: false,
   websockets: false,

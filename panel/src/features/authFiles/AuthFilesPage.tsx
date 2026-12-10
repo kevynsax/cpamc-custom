@@ -14,12 +14,13 @@ import { copyToClipboard } from '@/utils/clipboard';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import {
   clampCardPageSize,
-  getTypeLabel,
   isProblemAuthFile,
   isRuntimeOnlyAuthFile,
   normalizeProviderKey,
   type ResolvedTheme,
 } from '@/features/authFiles/constants';
+import { apiClient } from '@/services/api/client';
+import { CredentialRecoveryDialog } from './components/CredentialRecoveryDialog';
 import { AuthFileCard } from '@/features/authFiles/components/AuthFileCard';
 import { AuthFileDetailsSheet } from '@/features/authFiles/components/AuthFileDetailsSheet';
 import { getAuthFileRefreshKey } from '@/features/authFiles/manualRefresh';
@@ -32,11 +33,7 @@ import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
 import { VaultHeader } from '@/features/authFiles/components/VaultHeader';
 import { VaultPulse } from '@/features/authFiles/components/VaultPulse';
 import { invalidateAuthFileDerivedCaches } from '@/features/authFiles/cacheInvalidation';
-import {
-  buildWildcardSearch,
-  matchesAuthFileSearch,
-  sortAuthFiles,
-} from '@/features/authFiles/logic';
+import { getAuthFileListResults } from '@/features/authFiles/logic';
 import { useAuthFilesData } from '@/features/authFiles/hooks/useAuthFilesData';
 import { useModelCatalogSync } from '@/features/authFiles/hooks/useModelCatalogSync';
 import { useAuthFilesModels } from '@/features/authFiles/hooks/useAuthFilesModels';
@@ -90,6 +87,10 @@ export function AuthFilesPage() {
   const isCurrentLayer = pageTransitionLayer ? pageTransitionLayer.status === 'current' : true;
   const navigate = useNavigate();
 
+  const [recoveryTarget, setRecoveryTarget] = useState<{ key: string; revision: number } | null>(
+    null
+  );
+  const closeRecovery = useCallback(() => setRecoveryTarget(null), []);
   const [filter, setFilter] = useState<'all' | string>('all');
   const [statusFilterMode, setStatusFilterMode] = useState<AuthFilesStatusFilterMode>('all');
   const [layout, setLayout] = useState<CardLayout>('even');
@@ -131,6 +132,7 @@ export function AuthFilesPage() {
 
   const {
     files,
+    filesRevision,
     selectedFiles,
     selectionCount,
     loading,
@@ -152,7 +154,6 @@ export function AuthFilesPage() {
     handleUploadClick,
     handleFileChange,
     handleDelete,
-    handleDeleteAll,
     handleDownload,
     handleManualRefresh,
     handleCooldownReset,
@@ -166,6 +167,10 @@ export function AuthFilesPage() {
     batchDelete,
   } = useAuthFilesData({ onFilesMutated: invalidateDerivedCaches });
 
+  const recoveryFile =
+    recoveryTarget?.revision === apiClient.getConnectionRevision()
+      ? files.find((file) => getAuthFileRefreshKey(file) === recoveryTarget.key)
+      : undefined;
   const statusBarCache = useAuthFilesStatusBarCache(files);
 
   const { excluded, excludedError, modelAlias, modelAliasError, loadExcluded, loadModelAlias } =
@@ -434,19 +439,16 @@ export function AuthFilesPage() {
   }, [filesMatchingStatusFilters]);
 
   const normalizedSearch = search.trim();
-  const wildcardSearch = useMemo(() => buildWildcardSearch(normalizedSearch), [normalizedSearch]);
-
-  const filtered = useMemo(
+  const { sorted, selectableNames } = useMemo(
     () =>
-      filesMatchingStatusFilters.filter((item) => {
-        const type = normalizeProviderKey(String(item.type ?? item.provider ?? ''));
-        const matchType = normalizedFilter === 'all' || type === normalizedFilter;
-        return matchType && matchesAuthFileSearch(item, normalizedSearch, wildcardSearch);
-      }),
-    [filesMatchingStatusFilters, normalizedFilter, normalizedSearch, wildcardSearch]
+      getAuthFileListResults(
+        filesMatchingStatusFilters,
+        normalizedFilter,
+        normalizedSearch,
+        sortMode
+      ),
+    [filesMatchingStatusFilters, normalizedFilter, normalizedSearch, sortMode]
   );
-
-  const sorted = useMemo(() => sortAuthFiles(filtered, sortMode), [filtered, sortMode]);
 
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -455,10 +457,6 @@ export function AuthFilesPage() {
   const selectablePageItems = useMemo(
     () => pageItems.filter((file) => !isRuntimeOnlyAuthFile(file)),
     [pageItems]
-  );
-  const selectableFilteredItems = useMemo(
-    () => sorted.filter((file) => !isRuntimeOnlyAuthFile(file)),
-    [sorted]
   );
   const selectedNames = useMemo(() => Array.from(selectedFiles), [selectedFiles]);
   const selectedHasStatusUpdating = useMemo(
@@ -527,21 +525,10 @@ export function AuthFilesPage() {
     setPage(1);
   }, []);
 
-  const deleteAllButtonLabel = (() => {
-    if (enabledOnly || disabledOnly) {
-      return t('auth_files.delete_filtered_result_button');
-    }
-    if (problemOnly) {
-      return normalizedFilter === 'all'
-        ? t('auth_files.delete_problem_button')
-        : t('auth_files.delete_problem_button_with_type', {
-            type: getTypeLabel(t, normalizedFilter),
-          });
-    }
-    return normalizedFilter === 'all'
-      ? t('auth_files.delete_all_button')
-      : `${t('common.delete')} ${getTypeLabel(t, normalizedFilter)}`;
-  })();
+  const deleteAllButtonLabel =
+    normalizedSearch || normalizedFilter !== 'all' || statusFilterMode !== 'all'
+      ? t('auth_files.delete_filtered_result_button')
+      : t('auth_files.delete_all_button');
 
   const oauthSectionRef = useRevealOnScroll<HTMLDivElement>();
 
@@ -583,6 +570,14 @@ export function AuthFilesPage() {
       cooldownResetting={cooldownResetting}
       statusBarCache={statusBarCache}
       entranceDelayMs={cardEntranceDelay(index)}
+      onRecovery={
+        filesRevision !== apiClient.getConnectionRevision()
+          ? undefined
+          : (file) => {
+              if (filesRevision === apiClient.getConnectionRevision())
+                setRecoveryTarget({ key: getAuthFileRefreshKey(file), revision: filesRevision });
+            }
+      }
       onShowModels={showModels}
       onDownload={handleDownload}
       onManualRefresh={handleManualRefresh}
@@ -655,20 +650,9 @@ export function AuthFilesPage() {
           layout={layout}
           onLayoutChange={setLayout}
           deleteLabel={deleteAllButtonLabel}
-          deleteDisabled={disableControls || loading || deletingAll || files.length === 0}
+          deleteDisabled={disableControls || loading || deletingAll || selectableNames.length === 0}
           deleteLoading={deletingAll}
-          onDelete={() =>
-            handleDeleteAll({
-              filter,
-              problemOnly,
-              disabledOnly,
-              enabledOnly,
-              onResetFilterToAll: () => setFilter('all'),
-              onResetProblemOnly: () => setStatusFilterMode('all'),
-              onResetDisabledOnly: () => setStatusFilterMode('all'),
-              onResetEnabledOnly: () => setStatusFilterMode('all'),
-            })
-          }
+          onDelete={() => batchDelete(selectableNames)}
         />
 
         {error && (
@@ -783,6 +767,18 @@ export function AuthFilesPage() {
         onCopyText={copyTextWithNotification}
       />
 
+      {isCurrentLayer && recoveryFile && recoveryTarget && !disableControls && (
+        <CredentialRecoveryDialog
+          file={recoveryFile}
+          revision={recoveryTarget.revision}
+          key={recoveryTarget.key}
+          onClose={closeRecovery}
+          onRefresh={() => {
+            invalidateDerivedCaches([recoveryFile.name]);
+            void loadFiles({ background: true });
+          }}
+        />
+      )}
       <AuthFileDetailsSheet
         disableControls={disableControls}
         editor={prefixProxyEditor}
@@ -797,8 +793,8 @@ export function AuthFilesPage() {
       <BatchActionBar
         selectionCount={selectionCount}
         selectablePageCount={selectablePageItems.length}
-        selectableFilteredCount={selectableFilteredItems.length}
-        disableControls={disableControls}
+        selectableFilteredCount={selectableNames.length}
+        disableControls={disableControls || deletingAll}
         batchStatusDisabled={batchStatusButtonsDisabled}
         onSelectPage={() => selectAllVisible(pageItems)}
         onSelectFiltered={() => selectAllVisible(sorted)}
