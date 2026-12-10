@@ -1,6 +1,7 @@
 package api
 
-// CUSTOM (cpamc-custom): OpenAI-style text-to-speech backed by MiniMax T2A.
+// CUSTOM (cpamc-custom): OpenAI-style text-to-speech backed by MiniMax T2A
+// (gpt-4o-mini-tts* goes to OpenAI with the openai-live platform key).
 // See CUSTOM_FEATURES.md.
 //
 // POST /v1/audio/speech  (client API key, same auth as /v1/chat/completions)
@@ -44,6 +45,7 @@ const (
 	customSpeechDefaultModel = "speech-2.8-hd"
 	customSpeechDefaultVoice = "English_expressive_narrator"
 	customSpeechMaxChars     = 10000
+	customOpenAISpeechURL    = "https://api.openai.com/v1/audio/speech"
 )
 
 // customSpeechEmotions are MiniMax T2A v2 voice_setting.emotion values.
@@ -68,6 +70,7 @@ type customSpeechRequest struct {
 	Model          string                    `json:"model"`
 	Speed          float64                   `json:"speed"`
 	ResponseFormat string                    `json:"response_format"`
+	Instructions   string                    `json:"instructions"`
 	LanguageBoost  string                    `json:"language_boost"`
 	Emotion        string                    `json:"emotion"`
 	Pitch          *int                      `json:"pitch"`
@@ -171,6 +174,10 @@ func (s *Server) customSpeechDispatch(upstream gin.HandlerFunc) gin.HandlerFunc 
 				upstream(c)
 				return
 			}
+			if customOpenAISpeechModel(peek.Model) {
+				s.customOpenAISpeech(c, raw)
+				return
+			}
 			if customLocalSpeechModel(peek.Model) {
 				s.customLocalAudioRelay(c, "/audio/speech", raw)
 				return
@@ -264,4 +271,92 @@ func (s *Server) customSpeech(c *gin.Context) {
 	}
 	contentType := map[string]string{"mp3": "audio/mpeg", "wav": "audio/wav", "flac": "audio/flac", "pcm": "audio/pcm"}[format]
 	c.Data(http.StatusOK, contentType, audio)
+}
+
+// customOpenAISpeechPayload is the body sent to OpenAI's /v1/audio/speech.
+type customOpenAISpeechPayload struct {
+	Model          string  `json:"model"`
+	Input          string  `json:"input"`
+	Voice          string  `json:"voice"`
+	Instructions   string  `json:"instructions,omitempty"`
+	Speed          float64 `json:"speed,omitempty"`
+	ResponseFormat string  `json:"response_format,omitempty"`
+}
+
+func customOpenAISpeechModel(model string) bool {
+	base := strings.ToLower(strings.TrimSpace(model))
+	return strings.HasPrefix(base, "gpt-4o-mini-tts")
+}
+
+// customOpenAIKey returns the platform key of the Codex API-key credential
+// whose base URL is api.openai.com (the openai-live group).
+func (s *Server) customOpenAIKey() string {
+	if s == nil || s.handlers == nil || s.handlers.AuthManager == nil {
+		return ""
+	}
+	for _, a := range s.handlers.AuthManager.List() {
+		if a == nil || a.Disabled || a.Status == coreauth.StatusDisabled || a.Attributes == nil {
+			continue
+		}
+		if !strings.EqualFold(a.Provider, "codex") {
+			continue
+		}
+		base := strings.ToLower(a.Attributes["base_url"])
+		if !strings.Contains(base, "api.openai.com") {
+			continue
+		}
+		if key := strings.TrimSpace(a.Attributes["api_key"]); key != "" {
+			return key
+		}
+	}
+	return ""
+}
+
+// customOpenAISpeech relays one OpenAI text-to-speech request.
+func (s *Server) customOpenAISpeech(c *gin.Context, raw []byte) {
+	var req customSpeechRequest
+	if err := json.Unmarshal(raw, &req); err != nil || strings.TrimSpace(req.Input) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"message": "input is required"}})
+		return
+	}
+	key := s.customOpenAIKey()
+	if key == "" {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": gin.H{"message": "no OpenAI API key credential configured"}})
+		return
+	}
+	voice := strings.TrimSpace(req.Voice)
+	if voice == "" {
+		voice = "marin"
+	}
+	payload := customOpenAISpeechPayload{
+		Model:          strings.TrimSpace(req.Model),
+		Input:          strings.TrimSpace(req.Input),
+		Voice:          voice,
+		Instructions:   strings.TrimSpace(req.Instructions),
+		Speed:          req.Speed,
+		ResponseFormat: strings.ToLower(strings.TrimSpace(req.ResponseFormat)),
+	}
+	body, _ := json.Marshal(payload)
+	log.Infof("openai speech: model=%s voice=%s instructions=%d chars", payload.Model, voice, len(payload.Instructions))
+
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 90*time.Second)
+	defer cancel()
+	bodyReader := bytes.NewReader(body)
+	up, _ := http.NewRequestWithContext(ctx, http.MethodPost, customOpenAISpeechURL, bodyReader)
+	up.Header.Set("Authorization", "Bearer "+key)
+	up.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(up)
+	if err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{"error": gin.H{"message": "speech upstream request failed"}})
+		return
+	}
+	defer resp.Body.Close()
+	limited := io.LimitReader(resp.Body, 64<<20)
+	audio, err := io.ReadAll(limited)
+	if err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{"error": gin.H{"message": "speech upstream read failed"}})
+		return
+	}
+	contentType := resp.Header.Get("Content-Type")
+	c.Data(resp.StatusCode, contentType, audio)
 }

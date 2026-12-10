@@ -413,6 +413,10 @@ Implementation: `internal/api/custom_decisions.go`, `internal/runtime/executor/o
   win). Each request logs the forwarded `voice_setting`.
   Requests with a Grok TTS model (`grok-tts`, `grok-voice-tts-1.0`) dispatch to
   the upstream xAI speech handler instead (`customSpeechDispatch`).
+  Requests with `gpt-4o-mini-tts*` go to OpenAI `POST /v1/audio/speech` with the platform key of the
+  Codex API-key credential whose base URL is `api.openai.com` (the `openai-live` group). `model`, `input`,
+  `voice`, `instructions`, `speed` and `response_format` pass through; the audio is relayed as is.
+  OpenAI shuts the model down on 2027-01-06.
 - Used by the pi `speak` extension (`~/.pi/agent/extensions/speak`).
 
 ### 8. Quota cards removed from the Auth Files page
