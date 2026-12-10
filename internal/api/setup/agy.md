@@ -4,7 +4,7 @@
 
 CPAMC holds the Google account currently signed into agy on this Mac. Only agy uses it:
 the account is marked `agy_proxy_only` and is excluded from model routing, model discovery
-and credit probes. CPAMC's existing OAuth refresh loop owns Google's refresh token.
+and credit probes, except Google image models (Nano Banana), which every key may still use through it. CPAMC's existing OAuth refresh loop owns Google's refresh token.
 
 The public gateway is `https://ai-models.kevyn.com.br`. Its AGY proxy address is
 `https://agy.kevyn.com.br`: TLS passes through the public entry point to CPAMC's

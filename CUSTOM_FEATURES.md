@@ -680,7 +680,7 @@ Conflicts most likely in `selector.go` (`authPriority`), `apiCall.ts`
   `~/.config/cpamc/agy-only-models.json`, and the `model-sync` skill refuses to put them in any other CLI.
 - Exception (2026-12-03): Google image models (Nano Banana: a `gemini-*` model whose name contains
   `-image`, e.g. `gemini-3.1-flash-image`) are open to every API key
-  (`IsGoogleImageModel` in `custom_google_account_clients.go`). Text models stay client-only.
+  (`IsGoogleImageModel` in `internal/config/custom_google_account_clients.go`). Text models stay client-only.
 - Gemini image models on the images endpoint: `POST /v1/images/generations` with such a model is sent
   as a non-streaming chat completion through the normal chat handler, and the answer's
   `message.images[].image_url.url` data URLs come back as `data[].b64_json`
@@ -694,7 +694,8 @@ Conflicts most likely in `selector.go` (`authPriority`), `apiCall.ts`
   credential retrieves the held account's current access token. Google's refresh token stays
   in the normal auth manager; disabled accounts receive `invalid_grant`.
 - `agy_proxy_only` Antigravity credentials stay out of model routing, discovery and credit
-  probes while the existing OAuth refresh loop keeps them current. Other traffic is forwarded
+  probes, except Google image models: they register and serve only `IsGoogleImageModel` models
+  (`AgyProxyOnlyBlocks` in `sdk/cliproxy/auth/custom_agy_proxy.go`), so Nano Banana keeps working while the existing OAuth refresh loop keeps them current. Other traffic is forwarded
   unchanged and logged, with credentials masked, in the existing per-client store.
 - Account switching (`internal/agyproxy/switch.go`): when a Cloud Code request returns 429,
   the proxy checks the account's Gemini quota (`loadCodeAssist` + `retrieveUserQuotaSummary`).

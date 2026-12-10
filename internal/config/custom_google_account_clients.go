@@ -55,6 +55,20 @@ func GoogleAccountClientNames(clients []GoogleAccountClient) []string {
 	return names
 }
 
+// IsGoogleImageModel reports whether model is a Gemini image model (Nano Banana): its base
+// name, without a route prefix or a "(...)" suffix, starts with "gemini-" and contains
+// "-image" (gemini-3.1-flash-image, gemini-3-pro-image, gemini-2.5-flash-image-preview).
+func IsGoogleImageModel(model string) bool {
+	base := strings.ToLower(strings.TrimSpace(model))
+	if open := strings.LastIndex(base, "("); open >= 0 && strings.HasSuffix(base, ")") {
+		base = base[:open]
+	}
+	if slash := strings.LastIndex(base, "/"); slash >= 0 {
+		base = base[slash+1:]
+	}
+	return strings.HasPrefix(base, "gemini-") && strings.Contains(base, "-image")
+}
+
 // IsGoogleAccountProvider reports whether provider serves its models through a Google account.
 func IsGoogleAccountProvider(provider string) bool {
 	switch strings.ToLower(strings.TrimSpace(provider)) {

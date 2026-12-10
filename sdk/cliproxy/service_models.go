@@ -45,8 +45,17 @@ func (s *Service) registerModelsForAuthWithConfigAndCache(ctx context.Context, c
 	// not overwrite or remove the newer registration when it finishes last.
 	fence := newModelRegistrationFence(a, cfg)
 	s.cancelStaleAntigravityProbes(a.ID)
-	if a.AgyProxyOnly() { // CUSTOM (cpamc-custom)
-		return s.unregisterModelsForAuthFenced(a, fence)
+	if a.AgyProxyOnly() { // CUSTOM (cpamc-custom): agy-only accounts serve Google image models only
+		catalog := registry.GetAntigravityModels()
+		imageModels := make([]*ModelInfo, 0)
+		for _, model := range catalog {
+			if config.IsGoogleImageModel(model.ID) {
+				imageModels = append(imageModels, model)
+			}
+		}
+		forcePrefix := cfg != nil && cfg.ForceModelPrefix
+		prefixed := applyModelPrefixes(imageModels, a.Prefix, forcePrefix)
+		return s.registerResolvedModelsForAuthFenced(a, fence, "antigravity", prefixed)
 	}
 	if a.Disabled {
 		if s != nil && s.coreManager != nil {

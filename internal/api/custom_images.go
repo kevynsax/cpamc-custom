@@ -27,7 +27,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/api/handlers"
+	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
 )
 
 const (
@@ -117,7 +117,7 @@ func (s *Server) customImagesDispatch(upstream, chat gin.HandlerFunc) gin.Handle
 				s.customImagesH3(c, raw, h3)
 				return
 			}
-			if handlers.IsGoogleImageModel(peek.Model) {
+			if config.IsGoogleImageModel(peek.Model) {
 				s.customImagesGemini(c, raw, chat)
 				return
 			}

@@ -1260,7 +1260,7 @@ func isAuthBlockedForModelForRequest(ctx context.Context, auth *Auth, model stri
 	if auth == nil {
 		return true, blockReasonOther, time.Time{}
 	}
-	if auth.AgyProxyOnly() { // CUSTOM (cpamc-custom)
+	if auth.AgyProxyOnlyBlocks(model) { // CUSTOM (cpamc-custom)
 		return true, blockReasonDisabled, time.Time{}
 	}
 	if auth.Disabled || auth.Status == StatusDisabled {
@@ -1483,7 +1483,7 @@ func isAuthBlockedByQuotaOrAuthForModelForRequest(ctx context.Context, auth *Aut
 	if auth == nil {
 		return true
 	}
-	if auth.AgyProxyOnly() { // CUSTOM (cpamc-custom)
+	if auth.AgyProxyOnlyBlocks(model) { // CUSTOM (cpamc-custom)
 		return true
 	}
 	if auth.Disabled || auth.Status == StatusDisabled {
