@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui/Card';
 import type { ClientUsageRow } from '@/services/api/clientUsage';
 import { COMPANY_NAMES } from './companies';
-import { formatReais, type CrossQuote } from './currency';
+import { formatMoney, type CrossQuote } from './currency';
 import { emptyTotal, mergedCompanyModels, percentChange, personDetails } from './reporting';
 import { FeeTags } from './FeeTags';
 import { sumFeeValues } from './fees';
@@ -70,7 +70,7 @@ export function PersonDetails({
                 <strong>
                   {person.current.unpriced && !person.current.costUsd
                     ? '—'
-                    : formatReais(person.current.costUsd, quote)}
+                    : formatMoney(person.current.costUsd, quote)}
                 </strong>
               </header>
               <FeeTags

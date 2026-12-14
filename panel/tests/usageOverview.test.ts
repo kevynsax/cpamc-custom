@@ -7,7 +7,7 @@ import en from '../src/i18n/locales/en.json';
 import { normalizeClientUsage, type UsageWeek } from '../src/services/api/clientUsage';
 import { buildCompanyUsage, planWeight, usageRange } from '../src/features/usage/companies';
 import { CompanyPies } from '../src/features/usage/CompanyPies';
-import { parseCrossQuote, formatReais } from '../src/features/usage/currency';
+import { parseCrossQuote, formatMoney } from '../src/features/usage/currency';
 import { resolveUsageKeyNames } from '../src/features/usage/keyNames';
 import { apiKeyNameFingerprint } from '../src/features/config/apiKeyNames';
 import { priceFields, settingsWithModelPrice } from '../src/features/usage/modelPrices';
@@ -311,8 +311,8 @@ describe('Cross conversion and model price cards', () => {
       1000
     )!;
     expect(quote.rate).toBe(5.1);
-    expect(formatReais(2, quote, 1001)).toContain('10,20');
-    expect(formatReais(2, quote, 50_000)).toBe('—');
+    expect(formatMoney(2, quote, 1001)).toContain('10,20');
+    expect(formatMoney(2, quote, 50_000)).toBe('$2.00');
     expect(
       parseCrossQuote(
         '{"event":"update_prices","payload":{"symbol":"usdc-brl","prices":{"buy":5}}}'

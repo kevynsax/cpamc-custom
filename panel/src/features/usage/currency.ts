@@ -1,3 +1,5 @@
+import { formatUsageMoney } from './utils';
+
 export interface CrossQuote {
   rate: number;
   observedAt: number;
@@ -22,8 +24,10 @@ export function parseCrossQuote(raw: string, now = Date.now()): CrossQuote | nul
   }
 }
 
-export function formatReais(usd: number, quote: CrossQuote | null, now = Date.now()): string {
-  if (!quote || now - quote.observedAt > CROSS_QUOTE_MAX_AGE) return '—';
+/** Reais at the live Cross rate; US dollars while that rate is missing or stale. */
+export function formatMoney(usd: number, quote: CrossQuote | null, now = Date.now()): string {
+  if (!Number.isFinite(usd)) return '—';
+  if (!quote || now - quote.observedAt > CROSS_QUOTE_MAX_AGE) return formatUsageMoney(usd, 'en-US');
   const value = usd * quote.rate;
   if (!Number.isFinite(value)) return '—';
   const formatter = new Intl.NumberFormat('pt-BR', {

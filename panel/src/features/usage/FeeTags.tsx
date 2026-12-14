@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { formatReais, type CrossQuote } from './currency';
+import { formatMoney, type CrossQuote } from './currency';
 import type { FeeAmount, UnusedFeeValue } from './fees';
 
 export function FeeTags({
@@ -18,7 +18,7 @@ export function FeeTags({
   const { t } = useTranslation();
   const amount = (part: FeeAmount) => {
     if (part.usd === null || part.usd <= 0) return null;
-    const formatted = formatReais(part.usd, quote);
+    const formatted = formatMoney(part.usd, quote);
     return formatted === '—' ? null : formatted;
   };
   const wasted = kind !== 'available' ? amount(value.wasted) : null;

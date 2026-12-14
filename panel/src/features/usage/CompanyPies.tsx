@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/Card';
 import { IconNetwork } from '@/components/ui/icons';
 import type { ClientUsageResponse, ClientUsageRow } from '@/services/api/clientUsage';
 import { COMPANY_NAMES, type CompanyUsage, type PiePart } from './companies';
-import { formatReais, type CrossQuote } from './currency';
+import { formatMoney, type CrossQuote } from './currency';
 import { formatUsagePercent } from './utils';
 import { PERSON_COLORS, personColor, donutPath, donutSegments } from './pie';
 import { CAPACITY_PARTS } from './spending';
@@ -304,7 +304,7 @@ export function CompanyPies({
     PERSON_COLORS[actorIds.indexOf(id) % PERSON_COLORS.length] ||
     personColor(id);
   const price = (usd: number, missing: number) => {
-    const value = formatReais(usd, quote);
+    const value = formatMoney(usd, quote);
     return value === '—' ? value : missing > 0 && usd === 0 ? '—' : value;
   };
   if (!visibleCompanies.length) return null;

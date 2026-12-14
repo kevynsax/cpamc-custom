@@ -112,7 +112,7 @@ export function UsagePage() {
           >
             {quote
               ? `R$ ${quote.rate.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}`
-              : 'R$ —'}{' '}
+              : 'USD (no BRL rate)'}{' '}
             · Cross
           </a>
           <Button

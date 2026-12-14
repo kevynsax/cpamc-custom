@@ -1,12 +1,12 @@
 import type { CrossQuote } from './currency';
-import { formatReais } from './currency';
+import { formatMoney } from './currency';
 import type { AccountCapacity, CompanyUsage } from './companies';
 import { companyUnusedValue, type UnusedFeeValue } from './fees';
 import type { PersonDetail } from './reporting';
 import { quotaIsFresh } from './reporting';
 
 export const hasMoney = (value: number | null | undefined, quote: CrossQuote | null) =>
-  value != null && value > 0 && formatReais(value, quote) !== '—';
+  value != null && value > 0 && formatMoney(value, quote) !== '—';
 export const hasFeeValue = (value: UnusedFeeValue, current: boolean, quote: CrossQuote | null) =>
   hasMoney(value.wasted.usd, quote) || (current && hasMoney(value.available.usd, quote));
 export function hasAccountInformation(

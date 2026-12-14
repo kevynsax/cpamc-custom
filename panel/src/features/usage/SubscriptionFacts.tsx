@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { AccountCapacity } from './companies';
-import { formatReais, type CrossQuote } from './currency';
+import { formatMoney, type CrossQuote } from './currency';
 import { quotaIsFresh } from './reporting';
 import { latestQuotaSnapshots } from './quotaSnapshots';
 
@@ -36,7 +36,7 @@ export function SubscriptionFacts({
       {(identity || account.monthlyFeeUsd != null) && (
         <header className={styles.subscriptionSummary}>
           <strong title={identity}>{identity}</strong>
-          {account.monthlyFeeUsd != null && <b>{formatReais(account.monthlyFeeUsd, quote)}</b>}
+          {account.monthlyFeeUsd != null && <b>{formatMoney(account.monthlyFeeUsd, quote)}</b>}
         </header>
       )}
       {quotas.length > 0 && (

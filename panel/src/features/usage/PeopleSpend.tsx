@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui/Card';
 import type { ClientUsageResponse } from '@/services/api/clientUsage';
 import { COMPANY_NAMES, type CompanyUsage } from './companies';
-import { formatReais, type CrossQuote } from './currency';
+import { formatMoney, type CrossQuote } from './currency';
 import { PERSON_COLORS } from './pie';
 import { spendingByPerson } from './spending';
 import { FeeTags } from './FeeTags';
@@ -93,7 +93,7 @@ export function PeopleSpend({
   const actorIds = actors.map((person) => person.id).sort();
   const name = (key: string) => names[key] || data.keyLabels[key] || key.slice(0, 8);
   const price = (usd: number, missing: number) => {
-    const value = formatReais(usd, quote);
+    const value = formatMoney(usd, quote);
     return value === '—' ? value : missing > 0 && usd === 0 ? '—' : value;
   };
   const total = people.reduce((sum, person) => sum + person.costUsd, 0);

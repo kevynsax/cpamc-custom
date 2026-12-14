@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ClientUsageRow } from '@/services/api/clientUsage';
 import { donutPath, donutSegments, PERSON_COLORS } from './pie';
 import { valueByModel } from './reporting';
-import { formatReais, type CrossQuote } from './currency';
+import { formatMoney, type CrossQuote } from './currency';
 import { friendlyModelName } from './modelNames';
 import { formatUsagePercent } from './utils';
 
@@ -50,7 +50,7 @@ export function ValuePie({
         .sort()
         .indexOf(id) % PERSON_COLORS.length
     ];
-  const price = (usd: number) => formatReais(usd, quote);
+  const price = (usd: number) => formatMoney(usd, quote);
   const describe = (part: (typeof segments)[number]) =>
     `${part.label} · ${price(part.costUsd)} · ${formatUsagePercent(part.value, i18n.language)}`;
   if (total <= 0 || price(total) === '—') return null;
