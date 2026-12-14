@@ -30,6 +30,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -546,11 +547,31 @@ func (h *Handler) customQuotaWeeklyReservePercents() map[string]float64 {
 		if a == nil || a.Metadata == nil {
 			continue
 		}
-		percent, ok := authFileIntValue(a.Metadata["weekly_reserve_percent"])
-		if !ok || percent <= 0 || percent >= 100 {
+		var percent float64
+		switch typed := a.Metadata["weekly_reserve_percent"].(type) {
+		case int:
+			percent = float64(typed)
+		case int64:
+			percent = float64(typed)
+		case float64:
+			percent = float64(int(typed))
+		case json.Number:
+			parsed, errParse := typed.Int64()
+			if errParse != nil {
+				continue
+			}
+			percent = float64(parsed)
+		case string:
+			parsed, errParse := strconv.Atoi(strings.TrimSpace(typed))
+			if errParse != nil {
+				continue
+			}
+			percent = float64(parsed)
+		}
+		if percent <= 0 || percent >= 100 {
 			continue
 		}
-		out[a.ID] = float64(percent)
+		out[a.ID] = percent
 	}
 	return out
 }

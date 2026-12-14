@@ -978,6 +978,22 @@ func BuildPersistedAntigravityCapabilityHints(project, endpoint string, hints An
 	value := map[string]any{
 		"model_ids": modelItems,
 	}
+	if len(hints.UnavailableModelIDs) > 0 {
+		unavailableIDs := make([]string, 0, len(hints.UnavailableModelIDs))
+		for id := range hints.UnavailableModelIDs {
+			if normalized := NormalizeAntigravityModelID(id); normalized != "" {
+				unavailableIDs = append(unavailableIDs, normalized)
+			}
+		}
+		slices.Sort(unavailableIDs)
+		if len(unavailableIDs) > 0 {
+			unavailableItems := make([]any, len(unavailableIDs))
+			for i, id := range unavailableIDs {
+				unavailableItems[i] = id
+			}
+			value["unavailable_model_ids"] = unavailableItems
+		}
+	}
 	if project = strings.TrimSpace(project); project != "" {
 		value["project_id"] = project
 	}
@@ -1010,6 +1026,17 @@ func BuildPersistedAntigravityCapabilityHints(project, endpoint string, hints An
 				webSearchItems[i] = id
 			}
 			value["web_search_model_ids"] = webSearchItems
+		}
+	}
+	if len(hints.ThinkingWebSearch) > 0 {
+		thinkingWS := make(map[string]any, len(hints.ThinkingWebSearch))
+		for id, enabled := range hints.ThinkingWebSearch {
+			if normalized := NormalizeAntigravityModelID(id); normalized != "" {
+				thinkingWS[normalized] = enabled
+			}
+		}
+		if len(thinkingWS) > 0 {
+			value["thinking_web_search"] = thinkingWS
 		}
 	}
 	if len(hints.DeprecatedModelReroutes) > 0 {
@@ -1173,6 +1200,19 @@ func ParsePersistedAntigravityCapabilityHints(metadata map[string]any, expectedP
 	}
 	routeFingerprint, _ := rawMap["route_fingerprint"].(string)
 	grantFingerprint, _ := rawMap["grant_fingerprint"].(string)
+	var thinkingWebSearch map[string]bool
+	if rawThinkingWS := parsePersistedAntigravityBoolMap(rawMap["thinking_web_search"]); len(rawThinkingWS) > 0 {
+		thinkingWebSearch = make(map[string]bool, len(rawThinkingWS))
+		for id, enabled := range rawThinkingWS {
+			if normalized := NormalizeAntigravityModelID(id); normalized != "" {
+				thinkingWebSearch[normalized] = enabled
+			}
+		}
+		if len(thinkingWebSearch) == 0 {
+			thinkingWebSearch = nil
+		}
+	}
+	unavailableModelIDs := parsePersistedOptionalAntigravityModelSet(rawMap, "unavailableModelIds", "unavailable_model_ids")
 	deprecatedReroutes := parsePersistedAntigravityStringMap(rawMap["deprecated_model_reroutes"], true)
 	deprecatedEnums := parsePersistedAntigravityStringMap(rawMap["deprecated_model_enums"], false)
 	adaptiveThinking := parsePersistedOptionalAntigravityModelSet(rawMap, "adaptiveThinkingModelIds", "adaptive_thinking_model_ids")
@@ -1198,7 +1238,9 @@ func ParsePersistedAntigravityCapabilityHints(metadata map[string]any, expectedP
 	persistedAICodeCatalogEndpoint, _ := rawMap["aicode_catalog_endpoint"].(string)
 	return AntigravityModelCapabilityHints{
 		ModelIDs:                                     modelIDs,
+		UnavailableModelIDs:                          unavailableModelIDs,
 		WebSearchModelIDs:                            webSearchModels,
+		ThinkingWebSearch:                            thinkingWebSearch,
 		DeprecatedModelReroutes:                      deprecatedReroutes,
 		DeprecatedModelEnums:                         deprecatedEnums,
 		AdaptiveThinkingModelIDs:                     adaptiveThinking,
