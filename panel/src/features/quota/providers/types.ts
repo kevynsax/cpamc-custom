@@ -14,6 +14,7 @@ import type {
   DevinQuotaState,
   KimiQuotaState,
   CopilotQuotaState,
+  GoogleUltraQuotaState,
   MetaQuotaState,
   PluginQuotaState,
   XaiQuotaState,
@@ -29,6 +30,7 @@ export type QuotaProviderType =
   | 'kimi'
   | 'copilot'
   | 'meta'
+  | 'google-ultra'
   | 'plugin'
   | 'xai'
   | 'minimax'
@@ -44,6 +46,7 @@ export interface QuotaStore {
   copilotQuota: Record<string, CopilotQuotaState>;
   minimaxQuota: Record<string, KimiQuotaState>; // CUSTOM (cpamc-custom)
   zaiQuota: Record<string, KimiQuotaState>; // CUSTOM (cpamc-custom)
+  googleUltraQuota: Record<string, GoogleUltraQuotaState>;
   metaQuota: Record<string, MetaQuotaState>;
   pluginQuota: Record<string, PluginQuotaState>;
   xaiQuota: Record<string, XaiQuotaState>;
@@ -55,6 +58,7 @@ export interface QuotaStore {
   setCopilotQuota: (updater: QuotaUpdater<Record<string, CopilotQuotaState>>) => void;
   setMinimaxQuota: (updater: QuotaUpdater<Record<string, KimiQuotaState>>) => void;
   setZaiQuota: (updater: QuotaUpdater<Record<string, KimiQuotaState>>) => void;
+  setGoogleUltraQuota: (updater: QuotaUpdater<Record<string, GoogleUltraQuotaState>>) => void;
   setMetaQuota: (updater: QuotaUpdater<Record<string, MetaQuotaState>>) => void;
   setPluginQuota: (updater: QuotaUpdater<Record<string, PluginQuotaState>>) => void;
   setXaiQuota: (updater: QuotaUpdater<Record<string, XaiQuotaState>>) => void;

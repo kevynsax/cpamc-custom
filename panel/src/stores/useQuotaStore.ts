@@ -13,6 +13,7 @@ import type {
   DevinQuotaState,
   KimiQuotaState,
   CopilotQuotaState,
+  GoogleUltraQuotaState,
   MetaQuotaState,
   PluginQuotaState,
   XaiQuotaState,
@@ -38,6 +39,7 @@ interface QuotaStoreState {
   copilotQuota: Record<string, CopilotQuotaState>;
   minimaxQuota: Record<string, KimiQuotaState>; // CUSTOM (cpamc-custom)
   zaiQuota: Record<string, KimiQuotaState>; // CUSTOM (cpamc-custom)
+  googleUltraQuota: Record<string, GoogleUltraQuotaState>;
   metaQuota: Record<string, MetaQuotaState>;
   pluginQuota: Record<string, PluginQuotaState>;
   xaiQuota: Record<string, XaiQuotaState>;
@@ -55,6 +57,7 @@ interface QuotaStoreState {
   setCopilotQuota: (updater: QuotaUpdater<Record<string, CopilotQuotaState>>) => void;
   setMinimaxQuota: (updater: QuotaUpdater<Record<string, KimiQuotaState>>) => void;
   setZaiQuota: (updater: QuotaUpdater<Record<string, KimiQuotaState>>) => void;
+  setGoogleUltraQuota: (updater: QuotaUpdater<Record<string, GoogleUltraQuotaState>>) => void;
   setMetaQuota: (updater: QuotaUpdater<Record<string, MetaQuotaState>>) => void;
   setPluginQuota: (updater: QuotaUpdater<Record<string, PluginQuotaState>>) => void;
   setXaiQuota: (updater: QuotaUpdater<Record<string, XaiQuotaState>>) => void;
@@ -81,6 +84,7 @@ export const useQuotaStore = create<QuotaStoreState>((set) => ({
   copilotQuota: {},
   minimaxQuota: {},
   zaiQuota: {},
+  googleUltraQuota: {},
   metaQuota: {},
   pluginQuota: {},
   xaiQuota: {},
@@ -157,6 +161,8 @@ export const useQuotaStore = create<QuotaStoreState>((set) => ({
   setMinimaxQuota: (updater) =>
     set((state) => ({ minimaxQuota: resolveUpdater(updater, state.minimaxQuota) })),
   setZaiQuota: (updater) => set((state) => ({ zaiQuota: resolveUpdater(updater, state.zaiQuota) })),
+  setGoogleUltraQuota: (updater) =>
+    set((state) => ({ googleUltraQuota: resolveUpdater(updater, state.googleUltraQuota) })),
   setMetaQuota: (updater) =>
     set((state) => ({ metaQuota: resolveUpdater(updater, state.metaQuota) })),
   setPluginQuota: (updater) =>
@@ -195,6 +201,7 @@ export const useQuotaStore = create<QuotaStoreState>((set) => ({
           copilotQuota: omitNames(state.copilotQuota),
           minimaxQuota: omitNames(state.minimaxQuota),
           zaiQuota: omitNames(state.zaiQuota),
+          googleUltraQuota: omitNames(state.googleUltraQuota),
           metaQuota: omitNames(state.metaQuota),
           pluginQuota: omitNames(state.pluginQuota),
           xaiQuota: omitNames(state.xaiQuota),
@@ -212,6 +219,7 @@ export const useQuotaStore = create<QuotaStoreState>((set) => ({
         copilotQuota: {},
         minimaxQuota: {},
         zaiQuota: {},
+        googleUltraQuota: {},
         metaQuota: {},
         pluginQuota: {},
         xaiQuota: {},

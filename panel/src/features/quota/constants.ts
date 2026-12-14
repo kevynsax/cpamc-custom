@@ -12,6 +12,7 @@ export const QUOTA_TAB_ORDER: readonly QuotaProviderType[] = [
   'meta',
   'minimax', // CUSTOM (cpamc-custom)
   'zai', // CUSTOM (cpamc-custom)
+  'google-ultra',
   'plugin',
 ];
 

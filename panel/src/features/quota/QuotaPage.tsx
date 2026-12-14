@@ -177,6 +177,7 @@ export function QuotaPage() {
   const copilotQuota = useQuotaStore((state) => state.copilotQuota);
   const minimaxQuota = useQuotaStore((state) => state.minimaxQuota); // CUSTOM (cpamc-custom)
   const zaiQuota = useQuotaStore((state) => state.zaiQuota); // CUSTOM (cpamc-custom)
+  const googleUltraQuota = useQuotaStore((state) => state.googleUltraQuota);
   const metaQuota = useQuotaStore((state) => state.metaQuota);
   const pluginQuota = useQuotaStore((state) => state.pluginQuota);
   const xaiQuota = useQuotaStore((state) => state.xaiQuota);
@@ -190,6 +191,7 @@ export function QuotaPage() {
         devin: devinQuota,
         kimi: kimiQuota,
         copilot: copilotQuota,
+        'google-ultra': googleUltraQuota,
         meta: metaQuota,
         plugin: pluginQuota,
         xai: xaiQuota,
@@ -205,6 +207,7 @@ export function QuotaPage() {
       copilotQuota,
       minimaxQuota,
       zaiQuota,
+      googleUltraQuota,
       metaQuota,
       pluginQuota,
       xaiQuota,
